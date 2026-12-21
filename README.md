@@ -64,7 +64,7 @@ Add this line at the top of the file:
 openai_base_url = "http://127.0.0.1:8787/v1"
 ```
 
-If `openai_base_url` already exists, edit that line instead of adding a duplicate. Save the file and restart Codex. Keep your current provider unchanged, then use Codex normally.
+If `openai_base_url` already exists, edit that line instead of adding a duplicate. Save the file, close Codex completely, and **restart Codex** so it reloads the configuration. Keep your current provider unchanged, then use Codex normally.
 
 LocalRoute supports:
 
