@@ -1,0 +1,27 @@
+{
+  "name": "localroute",
+  "version": "0.2.0",
+  "description": "Local OpenAI Codex account router",
+  "license": "MIT",
+  "os": ["win32"],
+  "engines": {
+    "node": ">=18"
+  },
+  "bin": {
+    "localroute": "bin/localroute.js"
+  },
+  "files": [
+    "bin/account-router.exe",
+    "bin/localroute.js",
+    "README.md",
+    "config.example.json"
+  ],
+  "keywords": [
+    "codex",
+    "openai",
+    "router",
+    "oauth",
+    "local"
+  ],
+  "preferGlobal": true
+}

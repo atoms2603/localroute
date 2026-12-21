@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Local Account Router</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand"><span class="brand-mark">↯</span><span>Local Router</span></div>
+      <div class="side-label">ROUTER</div>
+      <button class="nav-item active" data-view="endpoint"><span>⌁</span> Endpoint</button>
+      <button class="nav-item" data-view="providers"><span>◈</span> Providers</button>
+      <button class="nav-item" data-view="quota"><span>◌</span> Quota monitoring</button>
+      <button class="nav-item" data-view="logs"><span>≡</span> Proxy logs</button>
+      <div class="sidebar-footer">Local only<br><span>127.0.0.1</span></div>
+    </aside>
+
+    <main class="main-content">
+      <header class="topbar">
+        <div>
+          <div class="eyebrow">LOCAL ACCOUNT ROUTER</div>
+          <h1 id="page-title">Endpoint</h1>
+        </div>
+        <div class="top-actions"><span class="live-dot"></span><span>Router online</span><button id="refresh" class="icon-button" title="Refresh">↻</button></div>
+      </header>
+
+      <section id="view-endpoint" class="view active-view">
+        <div class="hero-card endpoint-card">
+          <div class="card-kicker">OpenAI-compatible endpoint</div>
+          <div class="endpoint-row"><code id="endpoint-value">Loading...</code><button class="button secondary" id="copy-endpoint">Copy</button></div>
+          <p>Use this base URL in Codex. The router keeps the request payload and streams the upstream response.</p>
+        </div>
+        <div class="stat-grid">
+          <div class="stat-card"><span>Provider</span><strong>OpenAI Codex</strong><small>Only configured provider</small></div>
+          <div class="stat-card"><span>Current account</span><strong id="current-account">—</strong><small>Sticky until failover</small></div>
+          <div class="stat-card"><span>Router cycle</span><strong id="current-cycle">0</strong><small>A → B → C → A</small></div>
+        </div>
+        <div class="info-card"><div class="section-title">Request behavior</div><div class="behavior-list"><span>✓ Raw request body forwarded</span><span>✓ Streaming response enabled</span><span>✓ No compression or prompt changes</span></div></div>
+      </section>
+
+      <section id="view-providers" class="view">
+        <div class="section-heading"><div><div class="eyebrow">PROVIDERS</div><h2>OAuth providers</h2></div><span class="muted">1 configured</span></div>
+        <div class="provider-grid"><button class="provider-card selected" id="codex-provider"><span class="provider-icon">◎</span><span><strong>OpenAI Codex</strong><small><i></i> <span id="provider-count">0</span> accounts</small></span><span class="toggle on"></span></button></div>
+        <div id="accounts-panel" class="accounts-panel">
+          <div class="section-heading"><div><div class="eyebrow">CODEX</div><h2>Accounts</h2></div><button class="button primary" id="add-account">＋ Add account</button></div>
+          <p class="hint">Add opens the official OpenAI sign-in page. Tokens remain outside the dashboard.</p>
+          <div id="accounts-list" class="accounts-list"></div>
+        </div>
+      </section>
+
+      <section id="view-quota" class="view">
+        <div class="section-heading"><div><div class="eyebrow">MONITORING</div><h2>Quota monitoring</h2><p class="subheading">Router signals for each configured Codex account</p></div><button class="button secondary" id="refresh-quota">↻ Refresh</button></div>
+        <div class="notice"><span>ⓘ</span><span id="quota-notice">Loading live quota telemetry...</span></div>
+        <div class="stat-grid quota-stats"><div class="stat-card"><span>Total accounts</span><strong id="quota-total">0</strong></div><div class="stat-card"><span>Available</span><strong class="success-text" id="quota-available">0</strong></div><div class="stat-card"><span>Blocked this cycle</span><strong class="warn-text" id="quota-blocked">0</strong></div><div class="stat-card"><span>Disabled</span><strong class="danger-text" id="quota-disabled">0</strong></div></div>
+        <div id="quota-list" class="quota-grid"></div>
+      </section>
+
+      <section id="view-logs" class="view">
+        <div class="section-heading"><div><div class="eyebrow">OBSERVABILITY</div><h2>Proxy logs</h2><p class="subheading">Recent requests handled by the local router</p></div><button class="button secondary" id="refresh-logs">↻ Refresh</button></div>
+        <div class="log-summary"><span class="recording"><i></i> Recording</span><span id="log-total">0 total</span><span id="log-success" class="success-chip">0 streamed</span><span id="log-errors" class="error-chip">0 errors</span></div>
+        <div class="table-wrap"><table><thead><tr><th>Status</th><th>Account</th><th>Outcome</th><th>Target</th><th>Attempts</th><th>Latency</th><th>Time</th></tr></thead><tbody id="logs-body"></tbody></table></div>
+      </section>
+    </main>
+  </div>
+  <script src="/app.js"></script>
+</body>
+</html>

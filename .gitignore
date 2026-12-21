@@ -1,0 +1,4 @@
+router.json
+bin/*.exe
+.tools/
+localroute.exe
