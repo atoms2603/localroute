@@ -46,20 +46,25 @@ Tokens are stored in `%APPDATA%\localroute\accounts.dat` using Windows DPAPI. Th
 
 ## Use LocalRoute with Codex
 
-Point your OpenAI provider to:
+Start LocalRoute first:
 
-```text
-http://127.0.0.1:8787/v1
+```cmd
+localroute
 ```
 
-For a Codex TOML provider configuration:
+Open the Codex configuration file from CMD:
+
+```cmd
+notepad "%USERPROFILE%\.codex\config.toml"
+```
+
+Add this line at the top of the file:
 
 ```toml
-[model_providers.localroute]
-name = "LocalRoute"
-base_url = "http://127.0.0.1:8787/v1"
-wire_api = "responses"
+openai_base_url = "http://127.0.0.1:8787/v1"
 ```
+
+If `openai_base_url` already exists, edit that line instead of adding a duplicate. Save the file and restart Codex. Keep your current provider unchanged, then use Codex normally.
 
 LocalRoute supports:
 
