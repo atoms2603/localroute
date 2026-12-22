@@ -94,6 +94,18 @@ func (m *Manager) ReorderAccounts(ids []string) error {
 	return m.store.Reorder(ids)
 }
 
+func (m *Manager) RemoveAccount(id string) error {
+	account, err := m.store.Remove(strings.TrimSpace(id))
+	if err != nil {
+		return err
+	}
+	if err := m.router.RemoveAccount(account.ID); err != nil {
+		_ = m.store.Add(account)
+		return err
+	}
+	return nil
+}
+
 func (m *Manager) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if r.URL.Path != "/auth/callback" {
 		http.NotFound(w, r)

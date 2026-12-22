@@ -59,7 +59,7 @@ function renderAccounts() {
     const configured = account.token_configured ? 'Token configured' : 'Token missing';
     const identity = account.email ? `${escapeHtml(account.email)} · ` : '';
     const action = account.current ? '<span class="account-current">Current</span>' : `<button class="button secondary force-account" data-account-id="${escapeHtml(account.id)}">Force use</button>`;
-    return `<div class="account-row" draggable="true" data-account-id="${escapeHtml(account.id)}"><div class="account-main"><span class="drag-handle" title="Drag to reorder">⋮⋮</span><div class="account-avatar">${escapeHtml(account.id.slice(0, 1).toUpperCase())}</div><div><div class="account-name">${identity}Account ${escapeHtml(account.id)}</div><div class="account-meta">${configured} · Cycle ${state.data.cycle}</div></div></div><div class="account-actions"><button class="button secondary reauth-account" data-account-id="${escapeHtml(account.id)}">Re-authenticate</button>${action}<span class="status-pill ${kind}">${label}</span></div></div>`;
+    return `<div class="account-row" draggable="true" data-account-id="${escapeHtml(account.id)}"><div class="account-main"><span class="drag-handle" title="Drag to reorder">⋮⋮</span><div class="account-avatar">${escapeHtml(account.id.slice(0, 1).toUpperCase())}</div><div><div class="account-name">${identity}Account ${escapeHtml(account.id)}</div><div class="account-meta">${configured} · Cycle ${state.data.cycle}</div></div></div><div class="account-actions"><button class="button secondary reauth-account" data-account-id="${escapeHtml(account.id)}">Re-authenticate</button>${action}<button class="button remove-account" data-account-id="${escapeHtml(account.id)}">Remove</button><span class="status-pill ${kind}">${label}</span></div></div>`;
   }).join('');
   $$('.reauth-account').forEach((button) => button.addEventListener('click', async () => {
     const response = await fetch(`/api/auth/start?account_id=${encodeURIComponent(button.dataset.accountId)}`, { cache: 'no-store' });
@@ -70,6 +70,15 @@ function renderAccounts() {
   $$('.force-account').forEach((button) => button.addEventListener('click', async () => {
     const response = await fetch('/api/accounts/force', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: button.dataset.accountId }) });
     if (!response.ok) { alert('This account is unavailable. Re-authenticate it first.'); return; }
+    await loadStatus();
+  }));
+  $$('.remove-account').forEach((button) => button.addEventListener('click', async () => {
+    const account = state.data.accounts.find((item) => item.id === button.dataset.accountId);
+    const name = account?.email || button.dataset.accountId;
+    if (!window.confirm(`Remove ${name} from LocalRoute? This also deletes its encrypted token.`)) return;
+    button.disabled = true;
+    const response = await fetch('/api/accounts/remove', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: button.dataset.accountId }) });
+    if (!response.ok) { button.disabled = false; alert('Could not remove this account.'); return; }
     await loadStatus();
   }));
   $$('.account-row').forEach((row) => {

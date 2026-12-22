@@ -212,6 +212,35 @@ func (s *Server) AddAccount(id, email, token string) error {
 	return s.selector.Add(id)
 }
 
+func (s *Server) RemoveAccount(id string) error {
+	s.accountsMu.Lock()
+	found := false
+	filtered := s.cfg.Accounts[:0]
+	for _, account := range s.cfg.Accounts {
+		if account.ID == id {
+			found = true
+			continue
+		}
+		filtered = append(filtered, account)
+	}
+	s.cfg.Accounts = filtered
+	filteredRuntime := s.runtimeAccounts[:0]
+	for _, account := range s.runtimeAccounts {
+		if account.ID == id {
+			found = true
+			continue
+		}
+		filteredRuntime = append(filteredRuntime, account)
+	}
+	s.runtimeAccounts = filteredRuntime
+	delete(s.tokens, id)
+	s.accountsMu.Unlock()
+	if !found || !s.selector.Remove(id) {
+		return fmt.Errorf("account %q not found", id)
+	}
+	return nil
+}
+
 func (s *Server) ForceAccount(id string) error {
 	if !s.selector.Force(id) {
 		return fmt.Errorf("account %q is unavailable or disabled", id)

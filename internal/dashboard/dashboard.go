@@ -21,12 +21,14 @@ type Dashboard struct {
 	auth   interface {
 		StartURL(string) (string, error)
 		ReorderAccounts([]string) error
+		RemoveAccount(string) error
 	}
 }
 
 func New(cfg config.Config, router *proxy.Server, auth interface {
 	StartURL(string) (string, error)
 	ReorderAccounts([]string) error
+	RemoveAccount(string) error
 }) (*Dashboard, error) {
 	assets, err := fs.Sub(embeddedFiles, "web")
 	if err != nil {
@@ -55,6 +57,8 @@ func (d *Dashboard) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		d.forceAccount(w, r)
 	case "/api/accounts/reorder":
 		d.reorderAccounts(w, r)
+	case "/api/accounts/remove":
+		d.removeAccount(w, r)
 	default:
 		http.NotFound(w, r)
 	}
@@ -112,6 +116,29 @@ func (d *Dashboard) reorderAccounts(w http.ResponseWriter, r *http.Request) {
 	}
 	if err := d.auth.ReorderAccounts(payload.IDs); err != nil {
 		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	}
+	d.writeJSON(w, d.snapshot())
+}
+
+func (d *Dashboard) removeAccount(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		w.WriteHeader(http.StatusMethodNotAllowed)
+		return
+	}
+	if d.auth == nil {
+		http.Error(w, "account management is unavailable", http.StatusServiceUnavailable)
+		return
+	}
+	var payload struct {
+		ID string `json:"id"`
+	}
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 64<<10)).Decode(&payload); err != nil || payload.ID == "" {
+		http.Error(w, "invalid account request", http.StatusBadRequest)
+		return
+	}
+	if err := d.auth.RemoveAccount(payload.ID); err != nil {
+		http.Error(w, err.Error(), http.StatusNotFound)
 		return
 	}
 	d.writeJSON(w, d.snapshot())

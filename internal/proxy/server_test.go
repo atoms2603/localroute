@@ -99,6 +99,29 @@ func TestResponsesWebSocketFallback(t *testing.T) {
 	}
 }
 
+func TestRemoveAccountRemovesRuntimeState(t *testing.T) {
+	server, err := New(config.Config{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := server.AddAccount("A", "a@example.test", "token-a"); err != nil {
+		t.Fatal(err)
+	}
+	if err := server.AddAccount("B", "b@example.test", "token-b"); err != nil {
+		t.Fatal(err)
+	}
+	if err := server.RemoveAccount("A"); err != nil {
+		t.Fatal(err)
+	}
+	snapshot := server.StatusSnapshot()
+	if len(snapshot.Accounts) != 1 || snapshot.Accounts[0].ID != "B" {
+		t.Fatalf("unexpected accounts after removal: %+v", snapshot.Accounts)
+	}
+	if err := server.RemoveAccount("A"); err == nil {
+		t.Fatal("expected removing an unknown account to fail")
+	}
+}
+
 func TestServerFailsOver429AndStreamsResponse(t *testing.T) {
 	previousA, hadA := os.LookupEnv("ROUTER_TEST_A")
 	previousB, hadB := os.LookupEnv("ROUTER_TEST_B")

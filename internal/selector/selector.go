@@ -48,6 +48,44 @@ func (s *Selector) Add(id string) error {
 	return nil
 }
 
+// Remove deletes an account from the rotation.
+func (s *Selector) Remove(id string) bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	index := -1
+	for i, account := range s.accounts {
+		if account.id == id {
+			index = i
+			break
+		}
+	}
+	if index < 0 {
+		return false
+	}
+	currentID := ""
+	if s.current >= 0 && s.current < len(s.accounts) {
+		currentID = s.accounts[s.current].id
+	}
+	s.accounts = append(s.accounts[:index], s.accounts[index+1:]...)
+	if len(s.accounts) == 0 {
+		s.current = 0
+		return true
+	}
+	if currentID != "" && currentID != id {
+		for i, account := range s.accounts {
+			if account.id == currentID {
+				s.current = i
+				return true
+			}
+		}
+	}
+	if index >= len(s.accounts) {
+		index = len(s.accounts) - 1
+	}
+	s.current = index
+	return true
+}
+
 func (s *Selector) Select() (index int, id string, err error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()

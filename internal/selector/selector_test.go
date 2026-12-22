@@ -34,6 +34,25 @@ func TestSelectorDisablesUnauthorizedAccount(t *testing.T) {
 	}
 }
 
+func TestSelectorRemoveKeepsCurrentAccountAndAdvancesWhenCurrentRemoved(t *testing.T) {
+	s, err := New([]string{"A", "B", "C"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	assertSelected(t, s, "A")
+	if !s.Remove("B") {
+		t.Fatal("expected B to be removed")
+	}
+	assertSelected(t, s, "A")
+	if !s.Remove("A") {
+		t.Fatal("expected A to be removed")
+	}
+	assertSelected(t, s, "C")
+	if s.Remove("missing") {
+		t.Fatal("expected missing account removal to fail")
+	}
+}
+
 func assertSelected(t *testing.T, s *Selector, want string) {
 	t.Helper()
 	_, got, err := s.Select()

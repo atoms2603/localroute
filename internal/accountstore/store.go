@@ -65,6 +65,27 @@ func (s *Store) Add(account StoredAccount) error {
 	return s.saveLocked()
 }
 
+func (s *Store) Remove(id string) (StoredAccount, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for index, account := range s.accounts {
+		if account.ID != id {
+			continue
+		}
+		original := s.accounts
+		remaining := make([]StoredAccount, 0, len(original)-1)
+		remaining = append(remaining, original[:index]...)
+		remaining = append(remaining, original[index+1:]...)
+		s.accounts = remaining
+		if err := s.saveLocked(); err != nil {
+			s.accounts = original
+			return account, err
+		}
+		return account, nil
+	}
+	return StoredAccount{}, fmt.Errorf("account %q not found", id)
+}
+
 func (s *Store) Reorder(ids []string) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
