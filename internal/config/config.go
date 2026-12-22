@@ -15,7 +15,7 @@ const (
 	DefaultUpstreamURL   = "https://chatgpt.com/backend-api"
 	DefaultResponsesPath = "/codex/responses"
 	DefaultImagesPath    = "/codex/images/generations"
-	DefaultMaxBodyBytes  = int64(16 << 20)
+	DefaultMaxBodyBytes  = int64(64 << 20)
 	DefaultMaxHops       = 1
 )
 

@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/base64"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"log"
@@ -261,15 +262,30 @@ func (s *Server) ReorderAccounts(ids []string) error {
 }
 
 func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	// Codex treats 426 during the WebSocket handshake as a signal to use
+	// HTTP streaming. Reject the probe before selecting an account.
+	if r.URL.Path == responsesPath && r.Method == http.MethodGet &&
+		strings.EqualFold(strings.TrimSpace(r.Header.Get("Upgrade")), "websocket") {
+		w.Header().Set("Cache-Control", "no-store")
+		http.Error(w, "Use POST /v1/responses with HTTP streaming", http.StatusUpgradeRequired)
+		return
+	}
 	if r.Method != http.MethodPost || (r.URL.Path != responsesPath && r.URL.Path != imagesPath) {
 		http.NotFound(w, r)
 		return
 	}
 
-	body, err := readBody(r, s.cfg.Failover.MaxBodyBytes)
+	limit := s.cfg.Failover.MaxBodyBytes
+	body, err := readBody(w, r, limit)
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusRequestEntityTooLarge)
-		s.recordLog(LogEntry{Time: time.Now().UTC(), Status: http.StatusRequestEntityTooLarge, Target: r.URL.Path, Outcome: "request_rejected"})
+		status, message := http.StatusBadRequest, "could not read request body"
+		var tooLarge *http.MaxBytesError
+		if errors.As(err, &tooLarge) {
+			status = http.StatusRequestEntityTooLarge
+			message = fmt.Sprintf("LocalRoute request body exceeds failover.max_body_bytes (%d bytes)", limit)
+		}
+		http.Error(w, message, status)
+		s.recordLog(LogEntry{Time: time.Now().UTC(), Status: status, Target: r.URL.Path, Outcome: "request_rejected"})
 		return
 	}
 
@@ -434,16 +450,12 @@ func (s *Server) finishLog(stamp time.Time, status int, account, target string, 
 	s.updateLog(stamp, LogEntry{Time: stamp, Status: status, Account: account, Target: target, LatencyMs: latency.Milliseconds(), Attempts: attempts, Outcome: outcome})
 }
 
-func readBody(r *http.Request, maxBytes int64) ([]byte, error) {
-	limited := io.LimitReader(r.Body, maxBytes+1)
-	body, err := io.ReadAll(limited)
-	if err != nil {
-		return nil, fmt.Errorf("read request body: %w", err)
+func readBody(w http.ResponseWriter, r *http.Request, maxBytes int64) ([]byte, error) {
+	if r.ContentLength > maxBytes {
+		return nil, &http.MaxBytesError{Limit: maxBytes}
 	}
-	if int64(len(body)) > maxBytes {
-		return nil, fmt.Errorf("request body exceeds configured limit")
-	}
-	return body, nil
+	// Enforce the limit while reading too, including chunked requests.
+	return io.ReadAll(http.MaxBytesReader(w, r.Body, maxBytes))
 }
 
 func (s *Server) forward(ctx context.Context, incoming *http.Request, body []byte, token string) (*http.Response, error) {

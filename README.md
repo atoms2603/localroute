@@ -66,6 +66,8 @@ openai_base_url = "http://127.0.0.1:8787/v1"
 
 If `openai_base_url` already exists, edit that line instead of adding a duplicate. Save the file, close Codex completely, and **restart Codex** so it reloads the configuration. Keep your current provider unchanged, then use Codex normally.
 
+LocalRoute uses HTTP streaming. If Codex tries WebSocket first, LocalRoute returns `426` so Codex can switch to HTTP POST. This handshake does not use an account or count as a proxy request.
+
 LocalRoute supports:
 
 - `POST /v1/responses`, including the `image_generation` tool
@@ -75,6 +77,8 @@ LocalRoute supports:
 - A no-return-to-recovered-account cycle policy
 
 The router keeps the request body, system prompt, tools, reasoning settings, and output unchanged.
+
+LocalRoute accepts up to 64 MiB per request by default. If an older installation reports a local `413`, set `failover.max_body_bytes` to `67108864` in `%APPDATA%\localroute\router.json` and restart LocalRoute. Upstream limits still apply.
 
 ## Dashboard controls
 

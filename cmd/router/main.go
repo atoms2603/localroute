@@ -217,13 +217,13 @@ func ensureConfig(path string) error {
 			return err
 		}
 	}
-	const defaultConfig = `{
+	defaultConfig := fmt.Sprintf(`{
   "listen": {"host": "127.0.0.1", "port": 8787},
   "upstream": {"base_url": "https://chatgpt.com/backend-api", "responses_path": "/codex/responses", "images_path": "/codex/images/generations"},
-	  "accounts": [],
-  "failover": {"max_hops_per_request": 1, "max_body_bytes": 16777216}
+  "accounts": [],
+  "failover": {"max_hops_per_request": 1, "max_body_bytes": %d}
 }
-`
+`, config.DefaultMaxBodyBytes)
 	return os.WriteFile(path, []byte(defaultConfig), 0600)
 }
 
